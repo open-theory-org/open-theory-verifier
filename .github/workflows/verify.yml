@@ -1,0 +1,89 @@
+name: Verifier CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  unit-and-packaging:
+    name: CLI regression and package smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run CLI and isolation tests
+        run: python3 -m unittest discover -s tests/regression -p 'test_*.py'
+
+      - name: Install package and check `ot` entry point
+        run: |
+          python3 -m pip install --no-deps .
+          ot --help
+          python3 -c "import opentheory, opentheory_verifier; assert hasattr(opentheory, 'verify')"
+
+  conformance:
+    name: End-to-end verifier conformance (Lean kernel)
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
+    env:
+      OPENTHEORY_CORE: ${{ github.workspace }}/.core
+      OPENTHEORY_METHODS: ${{ github.workspace }}/.methods
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Checkout open-theory core
+        uses: actions/checkout@v4
+        with:
+          repository: open-theory-org/open-theory
+          path: .core
+
+      - name: Checkout open-theory-methods (pinned)
+        uses: actions/checkout@v4
+        with:
+          repository: open-theory-org/open-theory-methods
+          ref: f647d907c3b57dbb868d79046bbdace7e459a4de
+          path: .methods
+
+      - name: Install Elan
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Fetch Mathlib cache
+        working-directory: .core
+        run: lake exe cache get || true
+
+      - name: Cache non-Mathlib Lake dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            .core/.lake/packages/*/.lake
+            !.core/.lake/packages/mathlib/.lake
+            !.core/.lake/packages/batteries/.lake
+          key: verifier-core-deps-${{ runner.os }}-${{ hashFiles('.core/lean-toolchain', '.core/lake-manifest.json') }}
+
+      - name: Build open-theory core and kernel executables
+        working-directory: .core
+        run: |
+          lake build
+          lake build ot_kernel ot_check
+
+      - name: Conformance — heldout-error (1 accept, 14 rejects)
+        run: python3 tests/conformance/heldout_verify.py
+
+      - name: Conformance — pool-rate, judged-rate, rate-gap
+        run: |
+          python3 -m pip install py_arkworks_bls12381 || python3 -m pip install py_ecc
+          python3 tests/conformance/pool_rate_verify.py
+          python3 tests/conformance/judged_rate_verify.py
+          python3 tests/conformance/rate_gap_verify.py
