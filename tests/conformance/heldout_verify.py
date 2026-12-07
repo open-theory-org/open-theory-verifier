@@ -20,17 +20,22 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 OT = ROOT / "bin/ot"
 CORE = Path(os.environ.get("OPENTHEORY_CORE") or ROOT.parent / "open-theory")
-# The untrusted producers: a checkout of open-theory-org/open-theory-methods ($OPENTHEORY_METHODS, else a
-# sibling of this repository). Both verifier and producers read the core checkout via $OPENTHEORY_CORE.
-METHODS = Path(os.environ.get("OPENTHEORY_METHODS") or ROOT.parent / "open-theory-methods")
+# The untrusted certifier producers: a checkout of open-theory-org/open-theory-certifier
+# ($OPENTHEORY_CERTIFIER, else a sibling of this repository). Both verifier and certifier read
+# the core checkout via $OPENTHEORY_CORE.
+CERTIFIER = Path(
+    os.environ.get("OPENTHEORY_CERTIFIER")
+    or os.environ.get("OPENTHEORY_METHODS")
+    or ROOT.parent / "open-theory-certifier"
+)
 os.environ["OPENTHEORY_CORE"] = str(CORE)
 if not (CORE / "lean-toolchain").is_file():
     print(f"needs a built checkout of open-theory-org/open-theory at {CORE} (or set OPENTHEORY_CORE). Not run.")
     sys.exit(2)
-if not (METHODS / "methods").is_dir():
-    print(f"needs a checkout of open-theory-org/open-theory-methods at {METHODS} (or set OPENTHEORY_METHODS). Not run.")
+if not (CERTIFIER / "methods").is_dir():
+    print(f"needs a checkout of open-theory-org/open-theory-certifier at {CERTIFIER} (or set OPENTHEORY_CERTIFIER). Not run.")
     sys.exit(2)
-ARTIFACT = METHODS / "examples/certified_accuracy/model/pacbayes_digits64.json"
+ARTIFACT = CERTIFIER / "examples/certified_accuracy/model/pacbayes_digits64.json"
 
 
 def rehash(bundle, ref):

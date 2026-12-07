@@ -1,0 +1,11 @@
+id = "rate-ratio-two-pools"
+name = "Certified rate ratio (four-fifths rule) between two committed pools"
+level = "verified"
+claim = "rate-ratio"
+uses = ["rate-gap-certificate"]
+assumptions = ["A5-beacon", "A6-timestamp", "A7-issuer-identity", "A10-group-membership"]
+example = "https://github.com/open-theory-org/open-theory-certifier/tree/main/examples/rate_gap"
+
+[lean]
+template = "OpenTheory.RateGap.Claim"
+instances = ["OpenTheory.RateGap.ratio_sound"]

@@ -1,5 +1,5 @@
 """Claim types `pool-rate`, `judged-rate`, `rate-gap`, and `rate-ratio` v0.1
-(`specs/claims/pool-rate.md`, `judged-rate.md`, `rate-gap.md` in `open-theory`).
+(`specs/claims/pool-rate.md`, `judged-rate.md`, `rate-gap.md`).
 
 The bundle carries data only. Handlers:
   1. check that the commitment was timestamped before the beacon round (RFC 3161, trusted roots

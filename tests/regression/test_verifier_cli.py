@@ -18,10 +18,20 @@ def ot(*args, env=None):
 class VerifierIsolation(unittest.TestCase):
     def test_sdk_does_not_put_producers_on_path(self):
         code = ("import sys; sys.path.insert(0, %r); import opentheory; "
-                "print(any('methods' in p for p in sys.path), 'pool_rate_certificate' in sys.modules)"
+                "print(any(('methods' in p or 'certifier' in p) for p in sys.path), "
+                "'pool_rate_certificate' in sys.modules)"
                 % str(ROOT / "src"))
         out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True).stdout
         self.assertEqual(out.split(), ["False", "False"])
+
+    def test_specs_and_catalog_resolve_locally(self):
+        sys.path.insert(0, str(ROOT / "src"))
+        from opentheory_verifier.engine import assumption_texts, guarantee, spec_root
+        self.assertEqual(spec_root(), ROOT)
+        texts = assumption_texts()
+        self.assertIn("A1-iid", texts)
+        g = guarantee("heldout-accuracy-quantized-classifier")
+        self.assertEqual(g["level"], "verified")
 
 
 class ExitCodes(unittest.TestCase):

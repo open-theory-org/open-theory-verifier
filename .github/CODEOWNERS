@@ -1,0 +1,8 @@
+# Changes to the verification standard, assurance catalog, verifier tests, or CI require
+# maintainer review.
+
+/.github/                      @matthieu-perso
+/catalog/                      @matthieu-perso
+/specs/                        @matthieu-perso
+/src/                          @matthieu-perso
+/tests/                        @matthieu-perso

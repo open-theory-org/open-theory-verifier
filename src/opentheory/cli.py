@@ -53,19 +53,25 @@ def run(argv: list[str]) -> int:
     args = ap.parse_args(argv)
 
     if args.cmd == "certify":
-        # Producers are untrusted, live in open-theory-org/open-theory-methods ($OPENTHEORY_METHODS, else a
-        # sibling checkout), and are only ever loaded for `certify`, never by `verify`.
+        # Producers are untrusted, live in open-theory-org/open-theory-certifier ($OPENTHEORY_CERTIFIER,
+        # else a sibling checkout), and are only ever loaded for `certify`, never by `verify`.
         core = core_root()
-        methods_env = os.environ.get("OPENTHEORY_METHODS")
-        candidates = [Path(methods_env)] if methods_env else [REPO_ROOT.parent / "open-theory-methods",
-                                                               core.parent / "open-theory-methods"]
-        methods = next((p for p in candidates if (p / "methods" / "statistical").is_dir()), candidates[0])
-        if not (methods / "methods" / "statistical").is_dir():
-            sys.stderr.write(f"error: no checkout of open-theory-org/open-theory-methods at {methods}: clone it "
-                             "next to this repository or set OPENTHEORY_METHODS.\n")
+        certifier_env = os.environ.get("OPENTHEORY_CERTIFIER") or os.environ.get("OPENTHEORY_METHODS")
+        candidates = (
+            [Path(certifier_env)]
+            if certifier_env
+            else [
+                REPO_ROOT.parent / "open-theory-certifier",
+                core.parent / "open-theory-certifier",
+            ]
+        )
+        certifier = next((p for p in candidates if (p / "methods" / "statistical").is_dir()), candidates[0])
+        if not (certifier / "methods" / "statistical").is_dir():
+            sys.stderr.write(f"error: no checkout of open-theory-org/open-theory-certifier at {certifier}: clone it "
+                             "next to this repository or set OPENTHEORY_CERTIFIER.\n")
             return 2
         os.environ.setdefault("OPENTHEORY_CORE", str(core))
-        sys.path.append(str(methods / "methods" / "statistical"))
+        sys.path.append(str(certifier / "methods" / "statistical"))
         if args.claim_type == "pool-rate":
             from pool_rate_certificate import main as certify_main
         else:

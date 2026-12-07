@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Conformance for `ot verify` on `rate-gap` and `rate-ratio` v0.1 (two committed pools).
 
-Rebuilds the synthetic pools of examples/rate_gap in open-theory-methods (seeded), proves honest gap and ratio bundles from
+Rebuilds the synthetic pools of examples/rate_gap in open-theory-certifier (seeded), proves honest gap and ratio bundles from
 the recorded commitment, timestamp and drand round in fixtures/rate_gap/, derives forged bundles,
 and checks that `ot verify` accepts exactly the honest ones, each forgery for the expected reason.
 Same requirements as pool_rate_verify.py.
@@ -20,7 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 FIX = ROOT / "tests/conformance/fixtures/rate_gap"
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from pool_rate_verify import METHODS, PRODUCER, edit_cert, edit_json, forge_beacon, rehash, run  # noqa: E402
+from pool_rate_verify import CERTIFIER, PRODUCER, edit_cert, edit_json, forge_beacon, rehash, run  # noqa: E402
 
 
 def part(name, **change):
@@ -58,7 +58,7 @@ def main():
         except ImportError:
             print("rate-gap conformance needs py_arkworks_bls12381 or py_ecc. Not run.")
             return 2
-    spec = importlib.util.spec_from_file_location("gap_make_pools", METHODS / "examples/rate_gap/make_pools.py")
+    spec = importlib.util.spec_from_file_location("gap_make_pools", CERTIFIER / "examples/rate_gap/make_pools.py")
     make_pools = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(make_pools)
     fast = "--fast" in sys.argv

@@ -21,7 +21,7 @@ ot = "opentheory.cli:entry"
 [project.urls]
 Homepage = "https://github.com/open-theory-org/open-theory-verifier"
 Core = "https://github.com/open-theory-org/open-theory"
-Methods = "https://github.com/open-theory-org/open-theory-methods"
+Certifier = "https://github.com/open-theory-org/open-theory-certifier"
 
 [tool.setuptools]
 package-dir = {"" = "src"}

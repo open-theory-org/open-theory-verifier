@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Conformance for `ot verify` on `judged-rate` v0.1.
 
-Rebuilds the synthetic judged pool of examples/judged_rate in open-theory-methods (seeded), proves an honest bundle from the
+Rebuilds the synthetic judged pool of examples/judged_rate in open-theory-certifier (seeded), proves an honest bundle from the
 recorded commitment, timestamp and drand round in fixtures/judged_rate/, derives forged bundles,
 and checks that `ot verify` accepts exactly the honest ones, each forgery for the expected reason.
 Same requirements as pool_rate_verify.py.
@@ -20,7 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 FIX = ROOT / "tests/conformance/fixtures/judged_rate"
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from pool_rate_verify import METHODS, PRODUCER, edit_cert, edit_json, forge_beacon, rehash, run  # noqa: E402
+from pool_rate_verify import CERTIFIER, PRODUCER, edit_cert, edit_json, forge_beacon, rehash, run  # noqa: E402
 
 
 def drop_alarms(bundle):
@@ -67,7 +67,7 @@ def main():
         except ImportError:
             print("judged-rate conformance needs py_arkworks_bls12381 or py_ecc. Not run.")
             return 2
-    spec = importlib.util.spec_from_file_location("judged_make_pool", METHODS / "examples/judged_rate/make_pool.py")
+    spec = importlib.util.spec_from_file_location("judged_make_pool", CERTIFIER / "examples/judged_rate/make_pool.py")
     make_pool = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(make_pool)
     fast = "--fast" in sys.argv

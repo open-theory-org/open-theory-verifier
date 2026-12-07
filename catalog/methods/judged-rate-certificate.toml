@@ -1,0 +1,27 @@
+id = "judged-rate-certificate"
+name = "Judge plus gold audit: exact finite-sample prediction-powered failure rate"
+level = "verified"
+mode = "verified-checker"
+kind = "statistical"
+summary = "A committed judge's verdicts on a large beacon sample, and gold labels on a small prefix of it, bound the true failure rate through the rectifier identity true = judged + missed − false alarms; each part is a pool-rate check."
+repository = "open-theory-org/open-theory-certifier"
+implementation = ["methods/statistical/pool_rate_certificate.py"]
+assumptions = ["A5-beacon", "A6-timestamp", "A7-issuer-identity", "A9-gold-labels"]
+trusted = ["Lean kernel (ot_kernel; ot_check runs are labelled not verified)", "statements of OpenTheory.Checks.poolCheck, PoolRate.Claim.of_poolCheck, JudgedRate.Claim.sound and JudgedRate.bad_frac", "verifier index derivation and Merkle checks", "drand threshold network", "RFC 3161 authority chosen by whoever runs the verifier"]
+conformance = ["tests/conformance/judged_rate_verify.py"]
+references = [
+  { key = "angelopoulos2023prediction", relation = "adapts", note = "exact finite-sample bounds for a failure rate on a committed pool, from Clopper-Pearson parts and a union bound, instead of asymptotic intervals" },
+  { key = "clopper1934use", relation = "implements" },
+  { key = "luck2026certified", relation = "background" },
+]
+
+[lean]
+spec = ["OpenTheory.JudgedRate.Claim", "OpenTheory.JudgedRate.missed", "OpenTheory.JudgedRate.notAlarm", "OpenTheory.JudgedRate.bad", "OpenTheory.Checks.poolCheck"]
+correctness = [
+  "OpenTheory.JudgedRate.Claim.sound",
+  "OpenTheory.JudgedRate.Claim.sound_alarms",
+  "OpenTheory.JudgedRate.bad_frac",
+  "OpenTheory.DesignSampling.poolRate_rectify",
+  "OpenTheory.DesignSampling.seedFrac_prefix",
+  "OpenTheory.PoolRate.Claim.of_poolCheck",
+]

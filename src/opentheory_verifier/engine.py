@@ -3,7 +3,7 @@
 `opentheory_verifier.attestations`).
 
 A certificate bundle is a directory holding `certificate.json` and the files it names
-(model, data). Verification follows `specs/protocols/verification.md` in `open-theory`:
+(model, data). Verification follows `specs/protocols/verification.md`:
 
   1. pins       the Lean toolchain matches the `open-theory` checkout (`$OPENTHEORY_CORE` or `../open-theory`)
   2. template   the claim type is known; its Lean statement is written here, not taken from the bundle
@@ -40,7 +40,7 @@ class Reject(Exception):
 
 
 def core_root(core: str | Path | None = None) -> Path:
-    """Locate the `open-theory` checkout providing specs, catalog, and Lean kernel checks.
+    """Locate the `open-theory` checkout providing Lean specifications and kernel checks.
 
     Checks `core`, `$OPENTHEORY_CORE`, then a sibling `../open-theory` checkout.
     """
@@ -57,12 +57,32 @@ def core_root(core: str | Path | None = None) -> Path:
         ])
     for cand in candidates:
         p = cand.resolve()
-        if (p / "lean-toolchain").is_file() and (p / "specs").is_dir() and (p / "catalog").is_dir():
+        if (p / "lean-toolchain").is_file() and (p / "formal").is_dir():
             return p
     tried = ", ".join(str(c) for c in candidates)
     raise RuntimeError(
         f"no checkout of open-theory-org/open-theory found (tried: {tried}); "
         "clone it next to open-theory-verifier or set OPENTHEORY_CORE"
+    )
+
+
+def spec_root(root: str | Path | None = None) -> Path:
+    """Locate the directory holding `specs/` and `catalog/` (this verifier repo by default)."""
+    candidates: list[Path] = []
+    if root is not None:
+        candidates.append(Path(root).expanduser())
+    candidates.append(REPO_ROOT)
+    if env := os.environ.get("OPENTHEORY_VERIFIER"):
+        candidates.append(Path(env).expanduser())
+    candidates.append(Path.cwd())
+    for cand in candidates:
+        p = cand.resolve()
+        if (p / "specs").is_dir() and (p / "catalog").is_dir():
+            return p
+    tried = ", ".join(str(c) for c in candidates)
+    raise RuntimeError(
+        f"specs/ and catalog/ not found (tried: {tried}); "
+        "run from an open-theory-verifier checkout or set OPENTHEORY_VERIFIER"
     )
 
 
@@ -91,13 +111,13 @@ def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def assumption_texts(core: Path) -> dict[str, str]:
-    text = (core / "specs/assumptions/README.md").read_text(encoding="utf-8")
+def assumption_texts(root: Path | None = None) -> dict[str, str]:
+    text = (spec_root(root) / "specs/assumptions/README.md").read_text(encoding="utf-8")
     return {m.group(1): m.group(2).strip() for m in re.finditer(r"^## (A\d+-[\w-]+): (.+)$", text, re.M)}
 
 
-def guarantee(core: Path, gid: str) -> dict:
-    path = core / "catalog/guarantees" / f"{gid}.toml"
+def guarantee(gid: str, root: Path | None = None) -> dict:
+    path = spec_root(root) / "catalog/guarantees" / f"{gid}.toml"
     if not path.exists():
         raise Reject(f"unknown guarantee '{gid}'")
     return tomllib.loads(path.read_text(encoding="utf-8"))
@@ -238,8 +258,9 @@ def verify(bundle: str | Path, timeout: int = 1800, compiled: bool = False,
 
         # 3. bindings (+ claim-specific parsing)
         task = handler(bundle, cert, load_file)
-        g = guarantee(core_path, task.guarantee)
-        texts = assumption_texts(core_path)
+        spec_path = spec_root()
+        g = guarantee(task.guarantee, spec_path)
+        texts = assumption_texts(spec_path)
         declared = cert.get("assumptions", [])
         missing = [a for a in g["assumptions"] if a not in declared]
         if missing:

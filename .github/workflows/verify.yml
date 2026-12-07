@@ -27,13 +27,45 @@ jobs:
           ot --help
           python3 -c "import opentheory, opentheory_verifier; assert hasattr(opentheory, 'verify')"
 
+  specs-and-catalog:
+    name: Specs coverage and catalog assurance levels
+    runs-on: ubuntu-latest
+    env:
+      OPENTHEORY_CORE: ${{ github.workspace }}/.core
+      OPENTHEORY_CERTIFIER: ${{ github.workspace }}/.certifier
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Checkout open-theory core (shallow)
+        uses: actions/checkout@v4
+        with:
+          repository: open-theory-org/open-theory
+          path: .core
+
+      - name: Checkout open-theory-certifier (pinned)
+        uses: actions/checkout@v4
+        with:
+          repository: open-theory-org/open-theory-certifier
+          ref: f647d907c3b57dbb868d79046bbdace7e459a4de
+          path: .certifier
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Check catalog assurance levels and citations
+        run: python3 tests/regression/check_catalog.py
+
+      - name: Check specs registries and coverage matrix
+        run: python3 tests/regression/check_specs.py
+
   conformance:
     name: End-to-end verifier conformance (Lean kernel)
     runs-on: ubuntu-latest
     if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
     env:
       OPENTHEORY_CORE: ${{ github.workspace }}/.core
-      OPENTHEORY_METHODS: ${{ github.workspace }}/.methods
+      OPENTHEORY_CERTIFIER: ${{ github.workspace }}/.certifier
     steps:
       - uses: actions/checkout@v4
 
@@ -43,12 +75,12 @@ jobs:
           repository: open-theory-org/open-theory
           path: .core
 
-      - name: Checkout open-theory-methods (pinned)
+      - name: Checkout open-theory-certifier (pinned)
         uses: actions/checkout@v4
         with:
-          repository: open-theory-org/open-theory-methods
+          repository: open-theory-org/open-theory-certifier
           ref: f647d907c3b57dbb868d79046bbdace7e459a4de
-          path: .methods
+          path: .certifier
 
       - name: Install Elan
         run: |
